@@ -1,0 +1,21 @@
+# Local packed data, overlays, and run artifacts
+artifacts/
+*.tar
+*.tar.gz
+*.tgz
+*.tmp
+
+# Python / uv / pytest
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
