@@ -42,7 +42,7 @@ def max_tokens_for_encoding(encoding: str) -> int:
     """Return safe greedy generation token budget (Qwen tokenizers split each digit into 1 token)."""
     if encoding not in VALID_ENCODINGS:
         raise ValueError(f"Unknown encoding {encoding!r}; expected one of {VALID_ENCODINGS}")
-    return 48 if encoding == "bspline_6int" else 256
+    return 48 if encoding == "bspline_6int" else 320
 
 
 @dataclass(frozen=True)

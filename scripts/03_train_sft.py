@@ -125,8 +125,10 @@ def run_greedy_validation(
     val_dataset: ClampTrajectoryDataset,
     encoding: str,
     batch_size: int = 8,
+    num_workers: int = 0,
 ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     """Run batched deterministic greedy validation (`temperature=0.0, presence_penalty=0.0`)."""
+    import time
     from torch.utils.data import DataLoader
 
     tok = getattr(processor, "tokenizer", processor)
@@ -135,8 +137,16 @@ def run_greedy_validation(
         tok.padding_side = "left"
 
     collator = ClampEvalCollator(processor=processor, encoding=encoding)
-    loader = DataLoader(val_dataset, batch_size=batch_size, shuffle=False, collate_fn=collator)
+    loader = DataLoader(
+        val_dataset,
+        batch_size=batch_size,
+        shuffle=False,
+        num_workers=num_workers,
+        collate_fn=collator,
+    )
     gen_max = max_tokens_for_encoding(encoding)
+    total_batches = len(loader)
+    t_start = time.perf_counter()
 
     pred_texts: list[str] = []
     gt_trajs: list[Any] = []
@@ -145,7 +155,7 @@ def run_greedy_validation(
     target_texts: list[str] = []
 
     try:
-        for batch in loader:
+        for batch_idx, batch in enumerate(loader, start=1):
             preds = generate_trajectory_texts(
                 model=model,
                 processor=processor,
@@ -157,6 +167,16 @@ def run_greedy_validation(
             v0_egos.extend(batch["v0_egos"])
             sample_ids.extend(batch["sample_ids"])
             target_texts.extend(batch["target_texts"])
+            if batch_idx == 1 or batch_idx % 25 == 0 or batch_idx == total_batches:
+                elapsed = time.perf_counter() - t_start
+                rate = batch_idx / max(elapsed, 1e-6)
+                eta = (total_batches - batch_idx) / max(rate, 1e-6)
+                print(
+                    f"  [val] batch {batch_idx}/{total_batches} "
+                    f"({len(pred_texts)}/{len(val_dataset)} clips) | "
+                    f"elapsed={elapsed:.1f}s | eta={eta:.1f}s",
+                    flush=True,
+                )
     finally:
         if prev_padding_side is not None:
             tok.padding_side = prev_padding_side
@@ -356,6 +376,7 @@ def main() -> None:
             val_dataset=val_dataset,
             encoding=args.encoding,
             batch_size=args.eval_batch_size,
+            num_workers=args.num_workers,
         )
         print("=== Validation Metrics (Greedy Decode) ===")
         print(json.dumps(val_summary, indent=2))

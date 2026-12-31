@@ -181,7 +181,7 @@ def test_greedy_decode_kwargs_and_generation_config_validation() -> None:
     # Max token budget must comfortably exceed worst-case char-level 27-char + EOS Qwen tokenization
     assert train_sft.max_tokens_for_encoding("bspline_6int") == 48
     assert overfit_32.max_tokens_for_encoding("bspline_6int") == 48
-    assert train_sft.max_tokens_for_encoding("emma_dense") == 256
+    assert train_sft.max_tokens_for_encoding("emma_dense") == 320
     # Full SFT with fp16 loads fp32 master weights for GradScaler compatibility
     assert train_sft.resolve_load_dtype("fp16", "full") == "float32"
     assert overfit_32.resolve_load_dtype("float16", "full") == "float32"

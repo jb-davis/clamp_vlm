@@ -165,12 +165,19 @@ def apply_chat_template_no_thinking(
     messages: list[dict[str, Any]],
     add_generation_prompt: bool,
 ) -> str:
-    """Apply processor chat template with `enable_thinking=False`."""
+    """Apply processor chat template with `enable_thinking=False` when supported."""
     kwargs: dict[str, Any] = {
         "tokenize": False,
         "add_generation_prompt": add_generation_prompt,
-        "enable_thinking": False,
     }
+    template = getattr(processor, "chat_template", None)
+    if template is None:
+        tok = getattr(processor, "tokenizer", None)
+        template = getattr(tok, "chat_template", None)
+    # Only pass enable_thinking=False if the template uses it (or isn't inspectable as a string);
+    # avoids transformers v5 processor_kwargs warning spam on non-thinking templates like Qwen3-VL.
+    if not isinstance(template, str) or "enable_thinking" in template:
+        kwargs["enable_thinking"] = False
     try:
         return processor.apply_chat_template(messages, **kwargs)
     except TypeError:
